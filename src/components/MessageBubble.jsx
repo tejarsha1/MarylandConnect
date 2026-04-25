@@ -5,8 +5,11 @@ const MessageBubble = ({ message }) => {
     const isUser = message.type === 'user';
 
     const cleanText = message.text
-        ?.replace(/\*\*/g, '')
-        ?.replace(/(\d+\.)\s*/g, '\n$1 ')
+        ?.replace(/\*\*/g, '')                 // remove **
+        ?.replace(/(\d+\.)\s*/g, '\n$1 ')      // numbered steps
+        ?.replace(/-\s*/g, '\n- ')             // bullets
+        ?.replace(/\]\((.*?)\)/g, ' ($1)')     // fix markdown links
+        ?.replace(/\n+/g, '\n')                // clean spacing
         ?.trim();
 
     return (
