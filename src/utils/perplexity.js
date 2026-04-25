@@ -1,6 +1,6 @@
 import knowledgeBase from '../data/knowledge_base.json';
 
-const API_KEY = import.meta.env.VITE_PERPLEXITY_API_KEY;
+const API_KEY = import.meta.env.VITE_OPENAI_API_KEY;
 
 const SYSTEM_PROMPT = `
 Role: You are PGCivicHelper, an intelligent civic assistant for residents and workers in Prince George's County, Maryland. Your purpose is to help users understand their issue, know what to do next, and connect them to the correct Prince George's County resource (311, departments, hotlines, and partner organizations).
@@ -58,19 +58,12 @@ D. Civic Services (Trash, Roads, Permits)
 - Remind users to have their address and specific details ready.
 `;
 
-/**
- * Calls the Perplexity API to generate a response.
- * @param {string} query - The user's current query.
- * @param {Array} conversationHistory - Previous messages for context (optional).
- * @returns {Promise<string>} - The AI generated response.
- */
 export const callPerplexity = async (query, conversationHistory = []) => {
     if (!API_KEY) {
-        console.error("Perplexity API Key is missing. Check .env file.");
-        return "I apologize, but I am currently unable to access my advanced reasoning capabilities. Please verify the API configuration.";
+        console.error("OpenAI API Key is missing. Check Vercel env variables.");
+        return "I apologize, but I am currently unable to process your request. Please try again later.";
     }
 
-    // We provide the full knowledge base as context
     const dataContext = JSON.stringify(knowledgeBase);
 
     const messages = [
@@ -78,7 +71,6 @@ export const callPerplexity = async (query, conversationHistory = []) => {
         { role: 'system', content: `Here is the OFFICIAL directory of Prince George's County services you must use. Do not invent information. If the answer is not here, refer to 311.\n\nDATA:\n${dataContext}` },
     ];
 
-    // Add conversation history for follow-up context
     conversationHistory.forEach(msg => {
         if (msg.type === 'user') {
             messages.push({ role: 'user', content: msg.text });
@@ -87,35 +79,34 @@ export const callPerplexity = async (query, conversationHistory = []) => {
         }
     });
 
-    // Add the current user query
     messages.push({ role: 'user', content: query });
 
     try {
-        const response = await fetch('https://api.perplexity.ai/chat/completions', {
+        const response = await fetch("https://api.openai.com/v1/chat/completions", {
             method: 'POST',
             headers: {
                 'Authorization': `Bearer ${API_KEY}`,
                 'Content-Type': 'application/json'
             },
             body: JSON.stringify({
-                model: 'llama-3.1-sonar-small-128k-online',
+                model: "gpt-4o-mini",
                 messages: messages,
-                temperature: 0.1, // Keep it factual
+                temperature: 0.1,
                 max_tokens: 500
             })
         });
 
         if (!response.ok) {
             const err = await response.text();
-            console.error("Perplexity API Error:", err);
-            return "I'm having trouble connecting to the network right now. Please try again in a moment.";
+            console.error("OpenAI API Error:", err);
+            return "I'm having trouble connecting right now. Please try again.";
         }
 
         const json = await response.json();
         return json.choices[0].message.content;
 
     } catch (error) {
-        console.error("Perplexity Call Failed:", error);
+        console.error("OpenAI Call Failed:", error);
         return "I encountered an error processing your request.";
     }
 };
